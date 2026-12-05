@@ -14,15 +14,41 @@
             justify-content: center;
             align-items: center;
             text-align: center;
+            overflow: hidden;
         }
+
         .box {
             background: white;
             padding: 30px;
             border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
             max-width: 350px;
             width: 90%;
+            animation: slideFadeIn 0.6s ease-out;
         }
+
+        @keyframes slideFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(25px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes fadeOutPic {
+            from {
+                opacity: 1;
+                transform: scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: scale(0.92);
+            }
+        }
+
         input {
             width: 85%;
             padding: 12px;
@@ -31,7 +57,15 @@
             border-radius: 8px;
             font-size: 16px;
             text-align: center;
+            outline: none;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
         }
+
+        input:focus {
+            border-color: #ff6b81;
+            box-shadow: 0 0 8px rgba(255, 107, 129, 0.3);
+        }
+
         button {
             background: #ff6b81;
             color: white;
@@ -41,15 +75,62 @@
             font-size: 16px;
             cursor: pointer;
             font-weight: bold;
+            transition: transform 0.2s ease, background 0.3s ease;
         }
-        button:hover { background: #ff4757; }
-        #secretContent { display: none; }
+
+        button:hover {
+            background: #ff4757;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        #secretContent {
+            display: none;
+        }
+
+        .pic-wrapper {
+            margin-top: 15px;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .pic-hidden {
+            animation: fadeOutPic 0.5s ease forwards;
+        }
+
         img {
             max-width: 100%;
+            max-height: 280px;
+            object-fit: cover;
             border-radius: 10px;
-            margin-top: 15px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
         }
-        .error { color: red; font-size: 14px; display: none; }
+
+        .timer-text {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #ff4757;
+            font-weight: 600;
+        }
+
+        .expired-msg {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff0f3;
+            border-radius: 10px;
+            color: #ff4757;
+            font-weight: 500;
+        }
+
+        .error {
+            color: red;
+            font-size: 14px;
+            display: none;
+            margin-bottom: 8px;
+        }
     </style>
 </head>
 <body>
@@ -65,24 +146,80 @@
 
     <!-- Secret Image Screen -->
     <div class="box" id="secretContent">
-        <h2>✨ For You ✨</h2>
-        <!-- Yahan apni tasveer ka naam likhein -->
-        <img src="surprise.jpg" alt="Special Picture">
-        <p>Umeed hai aapko yeh surprise pasand aaya hoga!</p>
+        <h2>✨ MOON ✨</h2>
+
+        <div class="pic-wrapper" id="picWrapper">
+            <!-- Apni file ka path yahan check karein: maslan "gift.png" ya "images/gift.png" -->
+            <img id="surpriseImg" src="/gift/pic/gift.png" alt="Special Picture" onerror="handleImageError()">
+            <div class="timer-text" id="timerText">Yeh tasveer 10 second mein gayab ho jayegi</div>
+        </div>
+
+        <div class="expired-msg" id="expiredMsg">
+            ⏳ 10 seconds poore ho gaye! Tasveer remove ho chuki hai.
+        </div>
+
+        <p>noooooooooook jooooooooook just fun!</p>
     </div>
 
     <script>
+        let timerStarted = false;
+
         function checkPassword() {
-            // Yahan apna password set karein
-            var sahiPassword = "1234"; 
+            var sahiPassword = "luckyman";
             var userPassword = document.getElementById("passInput").value;
+            var errorMsg = document.getElementById("errorMsg");
 
             if (userPassword === sahiPassword) {
+                errorMsg.style.display = "none";
                 document.getElementById("loginBox").style.display = "none";
-                document.getElementById("secretContent").style.display = "block";
+
+                var secretBox = document.getElementById("secretContent");
+                secretBox.style.display = "block";
+                secretBox.style.animation = "none";
+                void secretBox.offsetWidth; // Animation dobara chalane ke liye
+                secretBox.style.animation = "slideFadeIn 0.6s ease-out";
+
+                if (!timerStarted) {
+                    timerStarted = true;
+                    startImageCountdown(10);
+                }
             } else {
-                document.getElementById("errorMsg").style.display = "block";
+                errorMsg.style.display = "block";
             }
+        }
+
+        function startImageCountdown(seconds) {
+            var remaining = seconds;
+            var timerText = document.getElementById("timerText");
+            var picWrapper = document.getElementById("picWrapper");
+            var expiredMsg = document.getElementById("expiredMsg");
+            var imgElement = document.getElementById("surpriseImg");
+
+            timerText.textContent = "Yeh tasveer " + remaining + " second mein gayab ho jayegi";
+
+            var interval = setInterval(function () {
+                remaining--;
+
+                if (remaining > 0) {
+                    timerText.textContent = "Yeh tasveer " + remaining + " second mein gayab ho jayegi";
+                } else {
+                    clearInterval(interval);
+                    picWrapper.classList.add("pic-hidden");
+
+                    setTimeout(function () {
+                        picWrapper.style.display = "none";
+                        if (imgElement) {
+                            imgElement.remove(); // DOM se tasveer remove kar deta hai
+                        }
+                        expiredMsg.style.display = "block";
+                    }, 500);
+                }
+            }, 1000);
+        }
+
+        function handleImageError() {
+            var timerText = document.getElementById("timerText");
+            timerText.textContent = "Tasveer ka path nahi mila! Check karein ke 'gift.png' sahi jagah maujood hai.";
         }
     </script>
 
